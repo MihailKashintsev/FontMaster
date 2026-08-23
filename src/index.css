@@ -1,0 +1,79 @@
+:root {
+  --bg: #ffffff;
+  --bg-grid: rgba(10, 10, 10, 0.06);
+  --surface: #ffffff;
+  --surface-2: #f1f1f1;
+  --ink: #0a0a0a;
+  --ink-muted: #63636b;
+  --ink-faint: #a2a2a8;
+  --border: rgba(10, 10, 10, 0.14);
+  --shadow: rgba(10, 10, 10, 0.18);
+  --invert-bg: #0a0a0a;
+  --invert-ink: #ffffff;
+
+  --font-ui: "Manrope", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0a0a;
+    --bg-grid: rgba(245, 245, 245, 0.075);
+    --surface: #0a0a0a;
+    --surface-2: #171717;
+    --ink: #f5f5f5;
+    --ink-muted: #a0a0a6;
+    --ink-faint: #5f5f66;
+    --border: rgba(245, 245, 245, 0.16);
+    --shadow: rgba(0, 0, 0, 0.6);
+    --invert-bg: #f5f5f5;
+    --invert-ink: #0a0a0a;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a0a0a;
+  --bg-grid: rgba(245, 245, 245, 0.075);
+  --surface: #0a0a0a;
+  --surface-2: #171717;
+  --ink: #f5f5f5;
+  --ink-muted: #a0a0a6;
+  --ink-faint: #5f5f66;
+  --border: rgba(245, 245, 245, 0.16);
+  --shadow: rgba(0, 0, 0, 0.6);
+  --invert-bg: #f5f5f5;
+  --invert-ink: #0a0a0a;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html.lock-scroll {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
