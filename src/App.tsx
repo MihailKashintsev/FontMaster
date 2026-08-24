@@ -3,8 +3,10 @@ import { flushSync } from "react-dom";
 import type { FontProject } from "./types/font";
 import { createEmptyProject } from "./types/font";
 import { loadAllProjects, saveProjectToDisk, deleteProjectFromDisk } from "./lib/projectStore";
+import { checkForUpdate, type AvailableUpdate } from "./lib/updater";
 import HomeScreen from "./components/HomeScreen";
 import GlyphEditor from "./components/GlyphEditor";
+import UpdateBanner from "./components/UpdateBanner";
 
 /** Swaps screens through the browser's native View Transition so the change cross-fades instead of cutting instantly — falls back to a plain update wherever it isn't supported. */
 function navigate(update: () => void) {
@@ -28,12 +30,16 @@ export default function App() {
   const [projects, setProjects] = useState<FontProject[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [update, setUpdate] = useState<AvailableUpdate | null>(null);
   const saveTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   useEffect(() => {
     loadAllProjects()
       .then(setProjects)
       .finally(() => setLoaded(true));
+    checkForUpdate()
+      .then(setUpdate)
+      .catch((err) => console.error("Update check failed", err));
   }, []);
 
   function scheduleSave(project: FontProject) {
@@ -79,22 +85,23 @@ export default function App() {
 
   if (!loaded) return null;
 
-  if (activeProject) {
-    return (
-      <GlyphEditor
-        project={activeProject}
-        onChange={(updater) => updateProject(activeProject.id, updater)}
-        onBack={() => navigate(() => setActiveId(null))}
-      />
-    );
-  }
-
   return (
-    <HomeScreen
-      projects={projects}
-      onCreate={createProject}
-      onOpen={(id) => navigate(() => setActiveId(id))}
-      onDelete={deleteProject}
-    />
+    <>
+      {update && <UpdateBanner version={update.version} onInstall={update.install} onDismiss={() => setUpdate(null)} />}
+      {activeProject ? (
+        <GlyphEditor
+          project={activeProject}
+          onChange={(updater) => updateProject(activeProject.id, updater)}
+          onBack={() => navigate(() => setActiveId(null))}
+        />
+      ) : (
+        <HomeScreen
+          projects={projects}
+          onCreate={createProject}
+          onOpen={(id) => navigate(() => setActiveId(id))}
+          onDelete={deleteProject}
+        />
+      )}
+    </>
   );
 }
