@@ -12,11 +12,11 @@
   max-width: 1040px;
   margin: 0 auto;
   padding: 1.6rem 1.75rem 0;
-  transition: opacity 0.35s ease, filter 0.35s ease;
+  transition: opacity 0.4s var(--ease-smooth), filter 0.4s var(--ease-smooth);
 }
 .topbar.dim {
   opacity: 0;
-  filter: blur(6px);
+  filter: blur(4px);
   pointer-events: none;
 }
 .mark {
@@ -51,11 +51,11 @@
   position: relative;
   text-align: center;
   padding: 1.5rem 0 3.4rem;
-  transition: opacity 0.35s ease, filter 0.35s ease;
+  transition: opacity 0.4s var(--ease-smooth), filter 0.4s var(--ease-smooth);
 }
 .hero.dim {
   opacity: 0;
-  filter: blur(6px);
+  filter: blur(4px);
   pointer-events: none;
 }
 
@@ -135,7 +135,7 @@
   width: min(760px, 94vw);
   height: 92vh;
   max-height: 460px;
-  transform: translateX(-50%) scale(0.95);
+  transform: translateX(-50%) translateY(12px) scale(0.93);
   background: var(--surface);
   border: 1px solid var(--ink);
   border-radius: 20px;
@@ -146,12 +146,12 @@
   z-index: 50;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: opacity 0.5s var(--ease-smooth), transform 0.5s var(--ease-smooth);
 }
 .workspace-panel.open {
   opacity: 1;
   pointer-events: auto;
-  transform: translateX(-50%) scale(1);
+  transform: translateX(-50%) translateY(0) scale(1);
 }
 
 .field-row {
@@ -249,11 +249,11 @@
   border-bottom: 1px solid var(--border);
   padding-bottom: 0.8rem;
   margin: 4.6rem 0 1.4rem;
-  transition: opacity 0.35s ease, filter 0.35s ease;
+  transition: opacity 0.4s var(--ease-smooth), filter 0.4s var(--ease-smooth);
 }
 .section-head.dim {
   opacity: 0;
-  filter: blur(6px);
+  filter: blur(4px);
   pointer-events: none;
 }
 .section-head h2 {
@@ -274,12 +274,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 1.1rem;
-  transition: opacity 0.35s ease, filter 0.35s ease;
+  transition: opacity 0.4s var(--ease-smooth), filter 0.4s var(--ease-smooth);
   min-height: 60px;
 }
 .grid.dim {
   opacity: 0;
-  filter: blur(6px);
+  filter: blur(4px);
   pointer-events: none;
 }
 .empty-hint {

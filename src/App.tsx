@@ -1,9 +1,26 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { FontProject } from "./types/font";
 import { createEmptyProject } from "./types/font";
 import { loadAllProjects, saveProjectToDisk, deleteProjectFromDisk } from "./lib/projectStore";
 import HomeScreen from "./components/HomeScreen";
 import GlyphEditor from "./components/GlyphEditor";
+
+/** Swaps screens through the browser's native View Transition so the change cross-fades instead of cutting instantly — falls back to a plain update wherever it isn't supported. */
+function navigate(update: () => void) {
+  if (typeof document.startViewTransition !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    update();
+    return;
+  }
+  // the DOM update already happens synchronously above; a transition can still get
+  // superseded/aborted (e.g. React StrictMode's dev-only double-mount), which is just
+  // a skipped animation, not a real failure — but it rejects three independent promises,
+  // not just one, so don't let any of them surface as an unhandled rejection
+  const transition = document.startViewTransition(() => flushSync(update));
+  transition.updateCallbackDone.catch(() => {});
+  transition.ready.catch(() => {});
+  transition.finished.catch(() => {});
+}
 
 const SAVE_DEBOUNCE_MS = 500;
 
@@ -34,8 +51,10 @@ export default function App() {
 
   function createProject(name: string) {
     const project = createEmptyProject(name.trim() || "Untitled");
-    setProjects((prev) => [project, ...prev]);
-    setActiveId(project.id);
+    navigate(() => {
+      setProjects((prev) => [project, ...prev]);
+      setActiveId(project.id);
+    });
     scheduleSave(project);
   }
 
@@ -65,7 +84,7 @@ export default function App() {
       <GlyphEditor
         project={activeProject}
         onChange={(updater) => updateProject(activeProject.id, updater)}
-        onBack={() => setActiveId(null)}
+        onBack={() => navigate(() => setActiveId(null))}
       />
     );
   }
@@ -74,7 +93,7 @@ export default function App() {
     <HomeScreen
       projects={projects}
       onCreate={createProject}
-      onOpen={(id) => setActiveId(id)}
+      onOpen={(id) => navigate(() => setActiveId(id))}
       onDelete={deleteProject}
     />
   );
