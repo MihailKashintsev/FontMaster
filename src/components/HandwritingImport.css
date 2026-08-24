@@ -1,0 +1,196 @@
+.hw-import {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.hw-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.8rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.hw-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.hw-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  justify-content: center;
+  padding: 2rem 1.5rem;
+}
+
+.hw-panel {
+  width: 100%;
+  max-width: 640px;
+}
+.hw-panel h2 {
+  margin: 0 0 0.8rem;
+  font-size: 1.3rem;
+}
+.hw-panel p {
+  color: var(--ink-muted);
+  line-height: 1.55;
+  font-size: 0.92rem;
+}
+.hw-note {
+  border-left: 2px solid var(--border);
+  padding-left: 0.8rem;
+}
+.hw-error {
+  color: #d14343;
+}
+
+.hw-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 1.2rem;
+}
+.hw-actions button,
+.hw-panel button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.hw-actions button.primary {
+  background: var(--invert-bg);
+  color: var(--invert-ink);
+  border-color: var(--invert-bg);
+}
+.hw-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hw-upload {
+  margin-top: 1.6rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.2rem;
+}
+.hw-upload label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+.hw-upload select {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.82rem;
+  color: var(--ink);
+}
+.hw-file-btn {
+  background: var(--invert-bg);
+  color: var(--invert-ink);
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  align-self: flex-end;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.hw-image-wrap {
+  position: relative;
+  margin-top: 1rem;
+  line-height: 0;
+}
+.hw-image-wrap img {
+  max-width: 100%;
+  max-height: 60vh;
+  border-radius: 8px;
+  cursor: crosshair;
+  display: block;
+}
+.hw-corner-dot {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: rgba(52, 199, 89, 0.85);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.hw-centered {
+  text-align: center;
+  padding-top: 3rem;
+}
+
+.hw-review-grid {
+  margin-top: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 0.6rem;
+}
+.hw-review-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem;
+  cursor: pointer;
+  opacity: 0.45;
+}
+.hw-review-cell.checked {
+  opacity: 1;
+  border-color: rgba(52, 199, 89, 0.55);
+  box-shadow: 0 0 0 1px rgba(52, 199, 89, 0.35);
+}
+.hw-review-cell input {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+}
+.hw-review-cell img {
+  width: 48px;
+  height: 48px;
+  border-radius: 4px;
+  background: #ffffff;
+}
+.hw-review-cell span:not(.hw-overwrite-badge) {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.hw-overwrite-badge {
+  font-size: 0.6rem;
+  color: var(--ink-faint);
+  text-align: center;
+}

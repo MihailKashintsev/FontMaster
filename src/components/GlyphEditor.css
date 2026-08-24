@@ -55,8 +55,21 @@
   color: inherit;
   outline: none;
 }
-.export-btn {
+.handwriting-btn {
   margin-left: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+.handwriting-btn:hover {
+  color: var(--ink);
+  border-color: var(--ink-faint);
+}
+.export-btn {
   background: var(--invert-bg);
   color: var(--invert-ink);
   border: 0;

@@ -3,6 +3,7 @@ import type { FontProject, GlyphOutline } from "../types/font";
 import { codePointKey } from "../types/font";
 import GlyphGrid from "./GlyphGrid";
 import GlyphCanvas from "./GlyphCanvas";
+import HandwritingImport from "./HandwritingImport";
 import { exportProjectToOtf } from "../lib/exportFont";
 import "./GlyphEditor.css";
 
@@ -28,6 +29,7 @@ export default function GlyphEditor({
   const [tool, setTool] = useState<"select" | "pen">("pen");
   const [exporting, setExporting] = useState(false);
   const [editingName, setEditingName] = useState(false);
+  const [showHandwritingImport, setShowHandwritingImport] = useState(false);
   const [, forceRender] = useState(0);
   const key = codePointKey(activeChar);
   const outline: GlyphOutline = project.glyphs[key] ?? {
@@ -101,11 +103,31 @@ export default function GlyphEditor({
     }
   }
 
+  function handleImportGlyphs(glyphs: Record<string, GlyphOutline>) {
+    onChange((p) => ({
+      ...p,
+      glyphs: Object.entries(glyphs).reduce(
+        (acc, [char, outline]) => ({ ...acc, [codePointKey(char)]: outline }),
+        { ...p.glyphs },
+      ),
+    }));
+  }
+
   const box = boundingBox(outline);
   const leftBearing = box ? Math.round(box.minX) : null;
   const rightBearing = box ? Math.round(outline.advanceWidth - box.maxX) : null;
   const canUndo = (undoStacks.current.get(key)?.length ?? 0) > 0;
   const canRedo = (redoStacks.current.get(key)?.length ?? 0) > 0;
+
+  if (showHandwritingImport) {
+    return (
+      <HandwritingImport
+        project={project}
+        onImportGlyphs={handleImportGlyphs}
+        onClose={() => setShowHandwritingImport(false)}
+      />
+    );
+  }
 
   return (
     <div className="editor">
@@ -135,6 +157,9 @@ export default function GlyphEditor({
             {project.meta.familyName}
           </button>
         )}
+        <button className="handwriting-btn" onClick={() => setShowHandwritingImport(true)}>
+          Import handwriting
+        </button>
         <button className="export-btn" onClick={handleExport} disabled={exporting}>
           {exporting ? "Exporting…" : "Export OTF"}
         </button>

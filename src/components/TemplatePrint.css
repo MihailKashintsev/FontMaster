@@ -1,0 +1,115 @@
+.template-print {
+  background: #e8e8e8;
+  min-height: 100%;
+  padding: 1.5rem 0 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.template-print-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  width: 100%;
+  max-width: 700px;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.7rem 1rem;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+.template-print-bar button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+  flex: none;
+}
+.template-print-bar button.primary {
+  background: var(--invert-bg);
+  color: var(--invert-ink);
+  border-color: var(--invert-bg);
+  margin-left: auto;
+}
+.template-print-bar span {
+  flex: 1;
+}
+
+.template-page {
+  position: relative;
+  background: #ffffff;
+  color: #111111;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  flex: none;
+}
+
+.template-marker {
+  position: absolute;
+  background: #000000;
+}
+
+.template-instructions {
+  position: absolute;
+  max-width: 150mm;
+  margin: 0;
+  font-size: 3mm;
+  line-height: 1.4;
+  color: #111111;
+}
+
+.template-cell {
+  position: absolute;
+  border: 0.3mm solid #999999;
+  border-radius: 1mm;
+}
+.template-cell-label {
+  position: absolute;
+  top: 0.6mm;
+  left: 1mm;
+  font-size: 3.4mm;
+  color: #b3b3b3;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.template-cell-baseline {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 22%;
+  border-top: 0.25mm dashed #cccccc;
+}
+
+.template-page-number {
+  position: absolute;
+  bottom: 4mm;
+  right: 6mm;
+  font-size: 3mm;
+  color: #999999;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .template-print {
+    background: none;
+    padding: 0;
+    gap: 0;
+  }
+  .template-page {
+    box-shadow: none;
+    page-break-after: always;
+  }
+  @page {
+    size: A4;
+    margin: 0;
+  }
+}
