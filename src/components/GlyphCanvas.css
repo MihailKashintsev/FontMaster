@@ -31,7 +31,11 @@
   margin-left: auto;
   color: var(--ink-muted);
 }
-.canvas-toolbar button.ghost:hover {
+.canvas-toolbar button.ghost:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.canvas-toolbar button.ghost:not(:disabled):hover {
   color: var(--ink);
 }
 

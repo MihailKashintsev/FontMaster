@@ -13,20 +13,34 @@ interface Selection {
 export default function GlyphCanvas({
   outline,
   onChange,
+  onBeginEdit,
+  tool,
+  onToolChange,
   unitsPerEm,
   ascender,
   descender,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
 }: {
   outline: GlyphOutline;
   onChange: (outline: GlyphOutline) => void;
+  /** Called once right before a committed-outline mutation starts, so the caller can snapshot undo history. Never called for in-progress draft edits. */
+  onBeginEdit: () => void;
+  tool: "select" | "pen";
+  onToolChange: (tool: "select" | "pen") => void;
   unitsPerEm: number;
   ascender: number;
   descender: number;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(400);
-  const [tool, setTool] = useState<"select" | "pen">("pen");
   const [draft, setDraft] = useState<Contour | null>(null);
   const [selected, setSelected] = useState<Selection | null>(null);
   const dragging = useRef<Selection | null>(null);
@@ -83,6 +97,7 @@ export default function GlyphCanvas({
     const { sx, sy } = toScreen(x, y);
     const dist = Math.hypot(fsx - sx, fsy - sy);
     if (dist < 10 && draft.length >= 3) {
+      onBeginEdit();
       onChange({ ...outline, contours: [...outline.contours, draft] });
       setDraft(null);
       return;
@@ -99,6 +114,7 @@ export default function GlyphCanvas({
     const { x, y } = toFont(e.clientX, e.clientY);
     const next = [...contour];
     next.splice(segStart + 1, 0, { x, y, onCurve: false });
+    if (contourIndex !== -1) onBeginEdit();
     updateContour(contourIndex, next);
   }
 
@@ -107,6 +123,7 @@ export default function GlyphCanvas({
     e.stopPropagation();
     (e.target as Element).setPointerCapture(e.pointerId);
     setSelected({ contour: contourIndex, point: pointIndex });
+    if (contourIndex !== -1) onBeginEdit();
     dragging.current = { contour: contourIndex, point: pointIndex };
   }
 
@@ -134,6 +151,7 @@ export default function GlyphCanvas({
     const safeToDelete = !point.onCurve || (prev.onCurve && next.onCurve);
     if (!safeToDelete || contour.length <= 3) return;
     const updated = contour.filter((_, i) => i !== selected.point);
+    if (selected.contour !== -1) onBeginEdit();
     updateContour(selected.contour, updated);
     setSelected(null);
   }
@@ -219,11 +237,17 @@ export default function GlyphCanvas({
   return (
     <div className="glyph-canvas">
       <div className="canvas-toolbar">
-        <button className={tool === "select" ? "is-active" : ""} onClick={() => setTool("select")}>
+        <button className={tool === "select" ? "is-active" : ""} onClick={() => onToolChange("select")}>
           Select
         </button>
-        <button className={tool === "pen" ? "is-active" : ""} onClick={() => setTool("pen")}>
+        <button className={tool === "pen" ? "is-active" : ""} onClick={() => onToolChange("pen")}>
           Pen
+        </button>
+        <button className="ghost" onClick={onUndo} disabled={!canUndo} title="Undo (Cmd/Ctrl+Z)">
+          Undo
+        </button>
+        <button className="ghost" onClick={onRedo} disabled={!canRedo} title="Redo (Cmd/Ctrl+Shift+Z)">
+          Redo
         </button>
         {draft && (
           <button className="ghost" onClick={cancelDraft}>

@@ -34,6 +34,26 @@
 .editor-title {
   font-weight: 600;
   font-size: 0.95rem;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.2rem 0.4rem;
+  margin: -0.2rem -0.4rem;
+}
+.editor-title:hover {
+  border-color: var(--border);
+}
+.editor-title-input {
+  font-weight: 600;
+  font-size: 0.95rem;
+  background: var(--surface-2);
+  border: 1px solid var(--ink-faint);
+  border-radius: 6px;
+  padding: 0.2rem 0.4rem;
+  margin: -0.2rem -0.4rem;
+  font-family: inherit;
+  color: inherit;
+  outline: none;
 }
 .export-btn {
   margin-left: auto;

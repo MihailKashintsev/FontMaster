@@ -77,10 +77,13 @@ export async function exportProjectToOtf(project: FontProject): Promise<void> {
   const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
   if (isTauri) {
     const { save } = await import("@tauri-apps/plugin-dialog");
-    const { writeFile } = await import("@tauri-apps/plugin-fs");
+    const { invoke } = await import("@tauri-apps/api/core");
     const path = await save({ defaultPath: fileName, filters: [{ name: "OpenType Font", extensions: ["otf"] }] });
     if (!path) return;
-    await writeFile(path, new Uint8Array(buffer));
+    // Writes via a native Rust command rather than the fs plugin, since the
+    // fs plugin's scope only covers app-managed directories, not arbitrary
+    // paths the user picks from the save dialog.
+    await invoke("write_binary_file", { path, data: Array.from(new Uint8Array(buffer)) });
     return;
   }
 

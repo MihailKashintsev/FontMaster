@@ -30,11 +30,32 @@ function relativeTime(ts: number): string {
   return `${days}d ago`;
 }
 
-function ProjectCard({ project, onOpen }: { project: FontProject; onOpen: () => void }) {
+function ProjectCard({
+  project,
+  onOpen,
+  onDelete,
+}: {
+  project: FontProject;
+  onOpen: () => void;
+  onDelete: () => void;
+}) {
   const family = useLiveFontFace(project);
   const drawn = glyphsDrawnCount(project);
   return (
     <article className="card" onClick={onOpen}>
+      <button
+        className="card-delete"
+        type="button"
+        aria-label={`Delete ${project.meta.familyName}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (confirm(`Delete "${project.meta.familyName}"? This can't be undone.`)) onDelete();
+        }}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
       <div className="preview" style={{ fontFamily: `"${family}", var(--font-ui)` }}>
         {drawn > 0 ? "Ab" : <span className="preview-empty">Empty</span>}
       </div>
@@ -58,10 +79,12 @@ export default function HomeScreen({
   projects,
   onCreate,
   onOpen,
+  onDelete,
 }: {
   projects: FontProject[];
   onCreate: (name: string) => void;
   onOpen: (id: string) => void;
+  onDelete: (id: string) => void;
 }) {
   const [wordmarkFont] = useState(pickRandomFont);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
@@ -155,7 +178,7 @@ export default function HomeScreen({
         <div className={`grid ${workspaceOpen ? "dim" : ""}`}>
           {projects.length === 0 && <p className="empty-hint">No fonts yet — name one above to start.</p>}
           {projects.map((p) => (
-            <ProjectCard key={p.id} project={p} onOpen={() => onOpen(p.id)} />
+            <ProjectCard key={p.id} project={p} onOpen={() => onOpen(p.id)} onDelete={() => onDelete(p.id)} />
           ))}
         </div>
       </main>

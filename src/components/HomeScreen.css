@@ -287,6 +287,7 @@
 }
 
 .card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -299,6 +300,34 @@
   box-shadow: 0 16px 32px -20px var(--shadow);
   border-color: var(--ink-faint);
   cursor: pointer;
+}
+.card-delete {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  z-index: 1;
+}
+.card:hover .card-delete {
+  opacity: 1;
+}
+.card-delete:hover {
+  color: var(--ink);
+  border-color: var(--ink-faint);
+}
+.card-delete svg {
+  width: 12px;
+  height: 12px;
 }
 .preview {
   background: var(--surface-2);
