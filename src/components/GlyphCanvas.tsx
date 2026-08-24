@@ -122,6 +122,7 @@ export default function GlyphCanvas({
     if (tool !== "select") return;
     e.stopPropagation();
     (e.target as Element).setPointerCapture(e.pointerId);
+    svgRef.current?.focus(); // clicking a point doesn't bubble focus to the svg on its own; grab it so Delete/Backspace work right after selecting
     setSelected({ contour: contourIndex, point: pointIndex });
     if (contourIndex !== -1) onBeginEdit();
     dragging.current = { contour: contourIndex, point: pointIndex };
@@ -160,6 +161,14 @@ export default function GlyphCanvas({
     setDraft(null);
   }
 
+  function clearGlyph() {
+    if (outline.contours.length === 0) return;
+    if (!confirm("Clear this glyph's outline? This can be undone.")) return;
+    onBeginEdit();
+    onChange({ ...outline, contours: [] });
+    setSelected(null);
+  }
+
   function renderContourPath(contour: Contour) {
     if (contour.length === 0) return "";
     const start = contour[0];
@@ -193,16 +202,32 @@ export default function GlyphCanvas({
       const { sx, sy } = toScreen(p.x, p.y);
       const isSelected = selected?.contour === contourIndex && selected.point === i;
       return (
-        <rect
-          key={i}
-          x={sx - (p.onCurve ? 4.5 : 4)}
-          y={sy - (p.onCurve ? 4.5 : 4)}
-          width={p.onCurve ? 9 : 8}
-          height={p.onCurve ? 9 : 8}
-          rx={p.onCurve ? 1.5 : 4}
-          className={`point ${p.onCurve ? "on" : "off"} ${isSelected ? "selected" : ""}`}
-          onPointerDown={(e) => handlePointPointerDown(contourIndex, i, e)}
-        />
+        <g key={i}>
+          {/* generous invisible hit area — the visible marker below is deliberately small */}
+          <circle
+            cx={sx}
+            cy={sy}
+            r={11}
+            className="point-hit"
+            onPointerDown={(e) => handlePointPointerDown(contourIndex, i, e)}
+            // Only swallow the click in select mode — in pen mode this same
+            // circle sits over the contour's start point, and clicking it is
+            // exactly the gesture that closes the contour via the svg's
+            // onClick handler, so that click must keep bubbling.
+            onClick={(e) => {
+              if (tool === "select") e.stopPropagation();
+            }}
+          />
+          <rect
+            x={sx - (p.onCurve ? 4.5 : 4)}
+            y={sy - (p.onCurve ? 4.5 : 4)}
+            width={p.onCurve ? 9 : 8}
+            height={p.onCurve ? 9 : 8}
+            rx={p.onCurve ? 1.5 : 4}
+            className={`point ${p.onCurve ? "on" : "off"} ${isSelected ? "selected" : ""}`}
+            pointerEvents="none"
+          />
+        </g>
       );
     });
   }
@@ -223,6 +248,7 @@ export default function GlyphCanvas({
           x2={pb.sx}
           y2={pb.sy}
           className="segment-hit"
+          onClick={(e) => e.stopPropagation()}
           onDoubleClick={(e) => handleSegmentDoubleClick(contourIndex, i, e)}
         />,
       );
@@ -257,6 +283,11 @@ export default function GlyphCanvas({
         {selected && (
           <button className="ghost" onClick={deleteSelected}>
             Delete point
+          </button>
+        )}
+        {outline.contours.length > 0 && (
+          <button className="ghost" onClick={clearGlyph}>
+            Clear glyph
           </button>
         )}
       </div>

@@ -85,6 +85,11 @@
   cursor: copy;
 }
 
+.point-hit {
+  fill: transparent;
+  cursor: grab;
+}
+
 .point {
   fill: var(--bg);
   stroke: var(--ink);
