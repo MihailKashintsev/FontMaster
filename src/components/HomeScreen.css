@@ -2,6 +2,7 @@
   min-height: 100%;
   background-image: radial-gradient(var(--bg-grid) 1px, transparent 1px);
   background-size: 26px 26px;
+  background-position: center;
 }
 
 .topbar {
@@ -221,6 +222,7 @@
   word-break: break-word;
   background-image: radial-gradient(var(--bg-grid) 1px, transparent 1px);
   background-size: 22px 22px;
+  background-position: center;
 }
 
 .kbd-hint {

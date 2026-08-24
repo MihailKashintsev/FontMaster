@@ -1,6 +1,46 @@
 import { Font, Glyph, Path } from "opentype.js";
-import type { FontProject, Contour } from "../types/font";
+import type { FontProject, Contour, GlyphPoint } from "../types/font";
 import { keyToChar } from "../types/font";
+
+function signedArea(contour: Contour): number {
+  let sum = 0;
+  for (let i = 0; i < contour.length; i++) {
+    const a = contour[i];
+    const b = contour[(i + 1) % contour.length];
+    sum += a.x * b.y - b.x * a.y;
+  }
+  return sum / 2;
+}
+
+function pointInPolygon(point: GlyphPoint, contour: Contour): boolean {
+  let inside = false;
+  for (let i = 0, j = contour.length - 1; i < contour.length; j = i++) {
+    const a = contour[i];
+    const b = contour[j];
+    const crosses = a.y > point.y !== b.y > point.y;
+    if (crosses && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * The CFF outlines opentype.js writes use nonzero winding: a contour only
+ * cuts a hole in whatever contains it if it winds the opposite direction.
+ * Our editor doesn't make the user think about winding direction at all, so
+ * a glyph like "O" drawn as two same-direction contours would render solid
+ * in the exported font. Normalize each contour's direction from its nesting
+ * (odd containment count = a hole, and must wind opposite its container).
+ */
+function normalizeWindings(contours: Contour[]): Contour[] {
+  return contours.map((contour, i) => {
+    const probe = contour[0];
+    const containedBy = contours.filter((other, j) => j !== i && pointInPolygon(probe, other)).length;
+    const isHole = containedBy % 2 === 1;
+    const isCounterClockwise = signedArea(contour) > 0;
+    const needsFlip = isHole === isCounterClockwise;
+    return needsFlip ? [...contour].reverse() : contour;
+  });
+}
 
 function contourToPath(path: Path, contour: Contour) {
   if (contour.length === 0) return;
@@ -46,7 +86,7 @@ export function buildOpentypeFont(project: FontProject): Font {
   for (const [key, outline] of Object.entries(project.glyphs)) {
     if (outline.contours.length === 0) continue;
     const path = new Path();
-    for (const contour of outline.contours) contourToPath(path, contour);
+    for (const contour of normalizeWindings(outline.contours)) contourToPath(path, contour);
     const char = keyToChar(key);
     glyphs.push(
       new Glyph({

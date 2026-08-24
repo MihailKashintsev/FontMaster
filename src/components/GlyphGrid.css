@@ -38,9 +38,14 @@
 .glyph-cell.drawn {
   color: var(--ink);
   font-weight: 600;
+  border-color: rgba(52, 199, 89, 0.55);
+  box-shadow: 0 0 0 1px rgba(52, 199, 89, 0.35), 0 0 7px rgba(52, 199, 89, 0.5);
 }
 .glyph-cell.active {
   background: var(--invert-bg);
   color: var(--invert-ink);
   border-color: var(--invert-bg);
+}
+.glyph-cell.active.drawn {
+  box-shadow: 0 0 0 1px rgba(52, 199, 89, 0.55), 0 0 9px rgba(52, 199, 89, 0.65);
 }

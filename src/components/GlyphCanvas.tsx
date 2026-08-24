@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Contour, GlyphOutline, GlyphPoint } from "../types/font";
+import { makeCircleContour, makeSquareContour, makeStarContour } from "../lib/shapes";
+import { parseSvgToContours } from "../lib/importSvg";
 import "./GlyphCanvas.css";
 
 const VIEW = 700;
@@ -10,7 +12,73 @@ interface Selection {
   point: number;
 }
 
+type HandleKey = "x0y0" | "x1y0" | "x1y1" | "x0y1" | "xMy0" | "xMy1" | "x0yM" | "x1yM";
+
+const OPPOSITE_HANDLE: Record<HandleKey, HandleKey> = {
+  x0y0: "x1y1",
+  x1y1: "x0y0",
+  x1y0: "x0y1",
+  x0y1: "x1y0",
+  xMy0: "xMy1",
+  xMy1: "xMy0",
+  x0yM: "x1yM",
+  x1yM: "x0yM",
+};
+const HANDLE_AXES: Record<HandleKey, { sx: boolean; sy: boolean }> = {
+  x0y0: { sx: true, sy: true },
+  x1y0: { sx: true, sy: true },
+  x1y1: { sx: true, sy: true },
+  x0y1: { sx: true, sy: true },
+  xMy0: { sx: false, sy: true },
+  xMy1: { sx: false, sy: true },
+  x0yM: { sx: true, sy: false },
+  x1yM: { sx: true, sy: false },
+};
+const HANDLE_CURSOR: Record<HandleKey, string> = {
+  x0y0: "nwse-resize",
+  x1y1: "nwse-resize",
+  x1y0: "nesw-resize",
+  x0y1: "nesw-resize",
+  xMy0: "ns-resize",
+  xMy1: "ns-resize",
+  x0yM: "ew-resize",
+  x1yM: "ew-resize",
+};
+
+type DragState =
+  | { kind: "point"; contour: number; point: number }
+  | { kind: "move"; contour: number; startX: number; startY: number; original: Contour }
+  | { kind: "scale"; contour: number; handle: HandleKey; anchorX: number; anchorY: number; original: Contour };
+
+function contourBBox(contour: Contour) {
+  const xs = contour.map((p) => p.x);
+  const ys = contour.map((p) => p.y);
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+}
+
+function handlePositions(bbox: { minX: number; maxX: number; minY: number; maxY: number }) {
+  const midX = (bbox.minX + bbox.maxX) / 2;
+  const midY = (bbox.minY + bbox.maxY) / 2;
+  return {
+    x0y0: { x: bbox.minX, y: bbox.minY },
+    x1y0: { x: bbox.maxX, y: bbox.minY },
+    x1y1: { x: bbox.maxX, y: bbox.maxY },
+    x0y1: { x: bbox.minX, y: bbox.maxY },
+    xMy0: { x: midX, y: bbox.minY },
+    xMy1: { x: midX, y: bbox.maxY },
+    x0yM: { x: bbox.minX, y: midY },
+    x1yM: { x: bbox.maxX, y: midY },
+  } satisfies Record<HandleKey, { x: number; y: number }>;
+}
+
+function safeRatio(num: number, den: number) {
+  if (Math.abs(den) < 0.001) return 1;
+  const r = num / den;
+  return Math.sign(r || 1) * Math.max(Math.abs(r), 0.05);
+}
+
 export default function GlyphCanvas({
+  char,
   outline,
   onChange,
   onBeginEdit,
@@ -24,6 +92,7 @@ export default function GlyphCanvas({
   onUndo,
   onRedo,
 }: {
+  char: string;
   outline: GlyphOutline;
   onChange: (outline: GlyphOutline) => void;
   /** Called once right before a committed-outline mutation starts, so the caller can snapshot undo history. Never called for in-progress draft edits. */
@@ -40,10 +109,13 @@ export default function GlyphCanvas({
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [size, setSize] = useState(400);
   const [draft, setDraft] = useState<Contour | null>(null);
   const [selected, setSelected] = useState<Selection | null>(null);
-  const dragging = useRef<Selection | null>(null);
+  const [selectedContour, setSelectedContour] = useState<number | null>(null);
+  const [showReference, setShowReference] = useState(true);
+  const dragging = useRef<DragState | null>(null);
 
   // Keep the SVG's own box perfectly square, so bounding-rect math for
   // pointer-to-font-unit conversion never has to account for letterboxing.
@@ -82,9 +154,15 @@ export default function GlyphCanvas({
     onChange({ ...outline, contours });
   }
 
+  function addContour(contour: Contour) {
+    onBeginEdit();
+    onChange({ ...outline, contours: [...outline.contours, contour] });
+  }
+
   function handleBackgroundClick(e: React.MouseEvent) {
     if (tool !== "pen") {
       setSelected(null);
+      setSelectedContour(null);
       return;
     }
     const { x, y } = toFont(e.clientX, e.clientY);
@@ -124,17 +202,63 @@ export default function GlyphCanvas({
     (e.target as Element).setPointerCapture(e.pointerId);
     svgRef.current?.focus(); // clicking a point doesn't bubble focus to the svg on its own; grab it so Delete/Backspace work right after selecting
     setSelected({ contour: contourIndex, point: pointIndex });
+    setSelectedContour(null);
     if (contourIndex !== -1) onBeginEdit();
-    dragging.current = { contour: contourIndex, point: pointIndex };
+    dragging.current = { kind: "point", contour: contourIndex, point: pointIndex };
+  }
+
+  function handleContourPointerDown(contourIndex: number, e: React.PointerEvent) {
+    if (tool !== "select") return;
+    e.stopPropagation();
+    (e.target as Element).setPointerCapture(e.pointerId);
+    svgRef.current?.focus();
+    setSelected(null);
+    setSelectedContour(contourIndex);
+    onBeginEdit();
+    const { x, y } = toFont(e.clientX, e.clientY);
+    dragging.current = { kind: "move", contour: contourIndex, startX: x, startY: y, original: outline.contours[contourIndex] };
+  }
+
+  function handleHandlePointerDown(contourIndex: number, handle: HandleKey, e: React.PointerEvent) {
+    e.stopPropagation();
+    (e.target as Element).setPointerCapture(e.pointerId);
+    const contour = outline.contours[contourIndex];
+    const anchor = handlePositions(contourBBox(contour))[OPPOSITE_HANDLE[handle]];
+    onBeginEdit();
+    dragging.current = { kind: "scale", contour: contourIndex, handle, anchorX: anchor.x, anchorY: anchor.y, original: contour };
   }
 
   function handlePointerMove(e: React.PointerEvent) {
     const drag = dragging.current;
     if (!drag) return;
     const { x, y } = toFont(e.clientX, e.clientY);
-    const contour = drag.contour === -1 ? draft : outline.contours[drag.contour];
-    if (!contour) return;
-    const next = contour.map((p, i) => (i === drag.point ? { ...p, x, y } : p));
+
+    if (drag.kind === "point") {
+      const contour = drag.contour === -1 ? draft : outline.contours[drag.contour];
+      if (!contour) return;
+      const next = contour.map((p, i) => (i === drag.point ? { ...p, x, y } : p));
+      updateContour(drag.contour, next);
+      return;
+    }
+
+    if (drag.kind === "move") {
+      const dx = x - drag.startX;
+      const dy = y - drag.startY;
+      const next = drag.original.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy }));
+      updateContour(drag.contour, next);
+      return;
+    }
+
+    // scale
+    const axes = HANDLE_AXES[drag.handle];
+    const originalHandlePos = handlePositions(contourBBox(drag.original))[drag.handle];
+    const sx = axes.sx ? safeRatio(x - drag.anchorX, originalHandlePos.x - drag.anchorX) : 1;
+    const sy = axes.sy ? safeRatio(y - drag.anchorY, originalHandlePos.y - drag.anchorY) : 1;
+    const next = drag.original.map((p) => ({
+      ...p,
+      x: drag.anchorX + (p.x - drag.anchorX) * sx,
+      y: drag.anchorY + (p.y - drag.anchorY) * sy,
+    }));
     updateContour(drag.contour, next);
   }
 
@@ -157,6 +281,14 @@ export default function GlyphCanvas({
     setSelected(null);
   }
 
+  function deleteSelectedContour() {
+    if (selectedContour === null) return;
+    if (!confirm("Delete this shape?")) return;
+    onBeginEdit();
+    onChange({ ...outline, contours: outline.contours.filter((_, i) => i !== selectedContour) });
+    setSelectedContour(null);
+  }
+
   function cancelDraft() {
     setDraft(null);
   }
@@ -167,9 +299,38 @@ export default function GlyphCanvas({
     onBeginEdit();
     onChange({ ...outline, contours: [] });
     setSelected(null);
+    setSelectedContour(null);
   }
 
-  function renderContourPath(contour: Contour) {
+  function insertShape(kind: "square" | "circle" | "star") {
+    const cx = outline.advanceWidth / 2;
+    const cy = ascender * 0.38;
+    const r = Math.min(outline.advanceWidth, ascender) * 0.32;
+    const contour =
+      kind === "square" ? makeSquareContour(cx, cy, r * 1.7) : kind === "circle" ? makeCircleContour(cx, cy, r) : makeStarContour(cx, cy, r);
+    addContour(contour);
+  }
+
+  function handleImportSvgFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow re-importing the same file later
+    if (!file) return;
+    file
+      .text()
+      .then((text) => {
+        const contours = parseSvgToContours(text, { advanceWidth: outline.advanceWidth, ascender });
+        onBeginEdit();
+        onChange({ ...outline, contours: [...outline.contours, ...contours] });
+      })
+      .catch((err) => alert(err instanceof Error ? err.message : "Couldn't import that SVG."));
+  }
+
+  function renderContourPath() {
+    if (outline.contours.length === 0) return "";
+    return outline.contours.map((contour) => renderClosedSubpath(contour)).join(" ");
+  }
+
+  function renderClosedSubpath(contour: Contour) {
     if (contour.length === 0) return "";
     const start = contour[0];
     let d = `M ${toScreen(start.x, start.y).sx} ${toScreen(start.x, start.y).sy} `;
@@ -186,7 +347,7 @@ export default function GlyphCanvas({
         i++;
       }
     }
-    return d;
+    return d + "Z";
   }
 
   function renderOpenPath(contour: Contour) {
@@ -256,9 +417,47 @@ export default function GlyphCanvas({
     return areas;
   }
 
+  function renderContourHandles(contourIndex: number) {
+    const contour = outline.contours[contourIndex];
+    if (!contour) return null;
+    const bbox = contourBBox(contour);
+    const positions = handlePositions(bbox);
+    const corner1 = toScreen(bbox.minX, bbox.maxY);
+    const corner2 = toScreen(bbox.maxX, bbox.minY);
+    const rectX = Math.min(corner1.sx, corner2.sx);
+    const rectY = Math.min(corner1.sy, corner2.sy);
+    const rectW = Math.abs(corner2.sx - corner1.sx);
+    const rectH = Math.abs(corner2.sy - corner1.sy);
+    return (
+      <g className="contour-handles">
+        <rect x={rectX} y={rectY} width={rectW} height={rectH} className="bbox-outline" />
+        {(Object.keys(positions) as HandleKey[]).map((key) => {
+          const p = positions[key];
+          const { sx, sy } = toScreen(p.x, p.y);
+          return (
+            <g key={key}>
+              {/* generous invisible hit area, same idea as point-hit — the visual square stays small */}
+              <circle
+                cx={sx}
+                cy={sy}
+                r={12}
+                className="bbox-handle-hit"
+                style={{ cursor: HANDLE_CURSOR[key] }}
+                onPointerDown={(e) => handleHandlePointerDown(contourIndex, key, e)}
+                onClick={(e) => e.stopPropagation()}
+              />
+              <rect x={sx - 5} y={sy - 5} width={10} height={10} className="bbox-handle" pointerEvents="none" />
+            </g>
+          );
+        })}
+      </g>
+    );
+  }
+
   const baseline = toScreen(0, 0).sy;
   const ascLine = toScreen(0, ascender).sy;
   const advanceLine = toScreen(outline.advanceWidth, 0).sx;
+  const refFontSize = unitsPerEm * scale;
 
   return (
     <div className="glyph-canvas">
@@ -275,6 +474,29 @@ export default function GlyphCanvas({
         <button className="ghost" onClick={onRedo} disabled={!canRedo} title="Redo (Cmd/Ctrl+Shift+Z)">
           Redo
         </button>
+
+        <span className="toolbar-sep" />
+        <button
+          className={showReference ? "is-active" : ""}
+          onClick={() => setShowReference((v) => !v)}
+          title="Show a faint outline of this character from the system font, as a tracing guide"
+        >
+          Reference
+        </button>
+        <button onClick={() => insertShape("square")} title="Insert square">
+          ▢
+        </button>
+        <button onClick={() => insertShape("circle")} title="Insert circle">
+          ○
+        </button>
+        <button onClick={() => insertShape("star")} title="Insert star">
+          ★
+        </button>
+        <button onClick={() => fileInputRef.current?.click()} title="Import an SVG file as a new contour">
+          Import SVG
+        </button>
+        <input ref={fileInputRef} type="file" accept=".svg,image/svg+xml" className="visually-hidden" onChange={handleImportSvgFile} />
+
         {draft && (
           <button className="ghost" onClick={cancelDraft}>
             Cancel contour
@@ -283,6 +505,11 @@ export default function GlyphCanvas({
         {selected && (
           <button className="ghost" onClick={deleteSelected}>
             Delete point
+          </button>
+        )}
+        {selectedContour !== null && (
+          <button className="ghost" onClick={deleteSelectedContour}>
+            Delete shape
           </button>
         )}
         {outline.contours.length > 0 && (
@@ -307,15 +534,30 @@ export default function GlyphCanvas({
           }}
           tabIndex={0}
         >
+          {showReference && (
+            <text x={originX} y={baseline} fontSize={refFontSize} className="reference-glyph">
+              {char}
+            </text>
+          )}
+
           <line x1={0} y1={baseline} x2={VIEW} y2={baseline} className="guide-line" />
           <line x1={0} y1={ascLine} x2={VIEW} y2={ascLine} className="guide-line dashed" />
           <line x1={advanceLine} y1={0} x2={advanceLine} y2={VIEW} className="guide-line dashed" />
 
+          <path d={renderContourPath()} className="glyph-fill" fillRule="evenodd" pointerEvents="none" />
           {outline.contours.map((contour, ci) => (
             <g key={ci}>
-              <path d={renderContourPath(contour)} className="glyph-fill" />
+              <path
+                d={renderClosedSubpath(contour)}
+                className="glyph-fill-hit"
+                onPointerDown={(e) => handleContourPointerDown(ci, e)}
+                onClick={(e) => {
+                  if (tool === "select") e.stopPropagation();
+                }}
+              />
               {renderSegmentHitAreas(contour, ci)}
               {renderPoints(contour, ci)}
+              {selectedContour === ci && tool === "select" && renderContourHandles(ci)}
             </g>
           ))}
 

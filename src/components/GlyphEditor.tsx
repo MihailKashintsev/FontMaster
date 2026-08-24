@@ -145,6 +145,7 @@ export default function GlyphEditor({
 
         <GlyphCanvas
           key={key}
+          char={activeChar}
           outline={outline}
           onChange={updateOutline}
           onBeginEdit={beginEdit}
