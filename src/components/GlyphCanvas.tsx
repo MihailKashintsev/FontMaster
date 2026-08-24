@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Contour, GlyphOutline, GlyphPoint } from "../types/font";
 import { makeCircleContour, makeSquareContour, makeStarContour } from "../lib/shapes";
 import { parseSvgToContours } from "../lib/importSvg";
+import { smoothContour } from "../lib/smooth";
 import "./GlyphCanvas.css";
 
 const VIEW = 700;
@@ -302,6 +303,17 @@ export default function GlyphCanvas({
     setSelectedContour(null);
   }
 
+  function smoothOutline() {
+    onBeginEdit();
+    if (selectedContour !== null) {
+      const next = smoothContour(outline.contours[selectedContour]);
+      onChange({ ...outline, contours: outline.contours.map((c, i) => (i === selectedContour ? next : c)) });
+    } else {
+      onChange({ ...outline, contours: outline.contours.map((c) => smoothContour(c)) });
+    }
+    setSelected(null);
+  }
+
   function insertShape(kind: "square" | "circle" | "star") {
     const cx = outline.advanceWidth / 2;
     const cy = ascender * 0.38;
@@ -510,6 +522,15 @@ export default function GlyphCanvas({
         {selectedContour !== null && (
           <button className="ghost" onClick={deleteSelectedContour}>
             Delete shape
+          </button>
+        )}
+        {outline.contours.length > 0 && (
+          <button
+            className="ghost"
+            onClick={smoothOutline}
+            title="Round every straight corner into a curve — click again to round further"
+          >
+            {selectedContour !== null ? "Smooth shape" : "Smooth all"}
           </button>
         )}
         {outline.contours.length > 0 && (
